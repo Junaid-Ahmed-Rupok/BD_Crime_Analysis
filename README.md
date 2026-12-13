@@ -56,8 +56,8 @@ crime-classification/
 ### 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/crime-classification.git
-cd crime-classification
+git clone https://github.com/Junaid-Ahmed-Rupok/BD_Crime_Analysis.git
+cd BD_Crime_Analysis
 ```
 ### 2. Make the virtual environment
 
