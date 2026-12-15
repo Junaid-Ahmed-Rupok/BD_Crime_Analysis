@@ -1,39 +1,17 @@
-import joblib
-import numpy as np
-import pandas as pd
-from sklearn.preprocessing import OrdinalEncoder
+"""Clean the raw crime CSV and print a short summary.
 
+Kept for backward compatibility; the logic lives in ``bd_crime/data.py``.
 
-def preprocessing(read_csv):
-    df = pd.read_csv(read_csv)  # reading the csv file
+    python cleaning.py [path/to/raw.csv]
+"""
 
-    # df = df.drop(columns=['Unnamed: 0'])  # dropping the unexpected column
+import sys
 
-    if df.isna().sum().sum() > 0:  # checking the null values' presence
-        df = df.apply(
-            lambda cols: cols.fillna(cols.mean()) if np.issubdtype(cols.dtype, np.number)
-            else cols.fillna(cols.mode()[0])
-        )  # filling the null values
+from bd_crime.data import clean, load_raw
+from bd_crime.schema import DEFAULT_DATA, TARGET
 
-    if df.duplicated().sum() > 0:  # cheacking the duplicate values' presence
-        df = df.drop_duplicates()  # clipping off the duplicates
-
-    # ['murder' = 0, 'rape' = 1, 'assault' = 2,  'bodyfound' = 3,  'kidnap' = 4, 'robbery' = 5]
-
-    df['crime'] = df['crime'].apply(
-        lambda x: 0 if x == 'murder' else 1 if x == 'rape' else 2 if x == 'assault'
-        else 3 if x == 'bodyfound' else 4 if x == 'kidnap' else 5
-    )  # encoding the categorical label
-
-    encoder = OrdinalEncoder()  # defining the encoder
-    df_cats = df.select_dtypes(include=['object']).columns.tolist()  # selecting the categorical features
-
-    if len(df_cats) > 0:
-        df[df_cats] = encoder.fit_transform(df[df_cats])  # encoding the categorical features
-        joblib.dump(encoder, 'encoder.pkl')  # dumping the encoder
-
-    return df
-
-
-cleaned_df = preprocessing(r"C:\Users\JUNAID AHMED\Downloads\Crime\crime_dataset.csv")  #
-joblib.dump(cleaned_df, 'df.pkl')  # dumping the cleanded dataframe
+if __name__ == "__main__":
+    path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_DATA
+    df = clean(load_raw(path))
+    print(f"{len(df)} rows, {df.shape[1]} columns after cleaning")
+    print(df[TARGET].value_counts().to_string())

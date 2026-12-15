@@ -1,0 +1,174 @@
+{
+  "data_file": "bd_crime_sample.csv",
+  "data_sha256": "111ddd17f350e1ff17da9100d0ae11396b68cdcdc5cb8793d17a13a7a07cf117",
+  "n_rows": 3000,
+  "n_train": 2400,
+  "n_test": 600,
+  "class_counts": {
+    "murder": 301,
+    "rape": 360,
+    "assault": 752,
+    "bodyfound": 243,
+    "kidnap": 446,
+    "robbery": 898
+  },
+  "seed": 42,
+  "cross_validation": {
+    "Majority baseline": {
+      "accuracy_mean": 0.29916666666666664,
+      "accuracy_std": 0.001020620726159654,
+      "macro_f1_mean": 0.0767584475449644,
+      "macro_f1_std": 0.0002016289865237006
+    },
+    "Logistic regression": {
+      "accuracy_mean": 0.8670833333333334,
+      "accuracy_std": 0.008270597183866347,
+      "macro_f1_mean": 0.8606226608046263,
+      "macro_f1_std": 0.009373234748046314
+    },
+    "AdaBoost": {
+      "accuracy_mean": 0.7049999999999998,
+      "accuracy_std": 0.023109041039770108,
+      "macro_f1_mean": 0.6311934105188636,
+      "macro_f1_std": 0.04006631955509977
+    },
+    "XGBoost": {
+      "accuracy_mean": 0.92875,
+      "accuracy_std": 0.010408329997330662,
+      "macro_f1_mean": 0.9223140347246103,
+      "macro_f1_std": 0.011069589647806225
+    }
+  },
+  "selected_model": "XGBoost",
+  "test": {
+    "accuracy": 0.925,
+    "balanced_accuracy": 0.9108500428885661,
+    "macro_f1": 0.9122367213307245,
+    "weighted_f1": 0.9252106210090204,
+    "train_accuracy": 1.0
+  },
+  "per_class": {
+    "murder": {
+      "precision": 0.9322033898305084,
+      "recall": 0.9166666666666666,
+      "f1-score": 0.9243697478991597,
+      "support": 60.0
+    },
+    "rape": {
+      "precision": 0.8533333333333334,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.8707482993197279,
+      "support": 72.0
+    },
+    "assault": {
+      "precision": 0.9726027397260274,
+      "recall": 0.9466666666666667,
+      "f1-score": 0.9594594594594594,
+      "support": 150.0
+    },
+    "bodyfound": {
+      "precision": 0.9361702127659575,
+      "recall": 0.8979591836734694,
+      "f1-score": 0.9166666666666666,
+      "support": 49.0
+    },
+    "kidnap": {
+      "precision": 0.8333333333333334,
+      "recall": 0.8426966292134831,
+      "f1-score": 0.8379888268156425,
+      "support": 89.0
+    },
+    "robbery": {
+      "precision": 0.9562841530054644,
+      "recall": 0.9722222222222222,
+      "f1-score": 0.9641873278236914,
+      "support": 180.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      55,
+      0,
+      1,
+      3,
+      1,
+      0
+    ],
+    [
+      0,
+      64,
+      0,
+      0,
+      8,
+      0
+    ],
+    [
+      0,
+      0,
+      142,
+      0,
+      4,
+      4
+    ],
+    [
+      3,
+      1,
+      0,
+      44,
+      1,
+      0
+    ],
+    [
+      0,
+      8,
+      2,
+      0,
+      75,
+      4
+    ],
+    [
+      1,
+      2,
+      1,
+      0,
+      1,
+      175
+    ]
+  ],
+  "feature_importance": {
+    "weather_code": 0.24730077385902405,
+    "incident_weekday": 0.11726827919483185,
+    "precip": 0.11464002728462219,
+    "part_of_the_day": 0.07249235361814499,
+    "density_per_kmsq": 0.07038796693086624,
+    "incident_month": 0.05742337554693222,
+    "literacy_rate": 0.04666585475206375,
+    "religious_institution": 0.038421954959630966,
+    "police_station": 0.034144215285778046,
+    "max_temp": 0.025776341557502747,
+    "cloudcover": 0.024400772526860237,
+    "season": 0.018744731321930885,
+    "college": 0.015583135187625885,
+    "school": 0.011459770612418652,
+    "avg_temp": 0.011128188110888004,
+    "visibility": 0.010297304019331932,
+    "incident_place": 0.00804457999765873,
+    "total_population": 0.006295144557952881,
+    "cyber_cafe": 0.0062051089480519295,
+    "heatindex": 0.005975110922008753,
+    "longitude": 0.005419072695076466,
+    "min_temp": 0.005379957612603903,
+    "incident_week": 0.00525228725746274,
+    "humidity": 0.00506900530308485,
+    "household": 0.004364799242466688,
+    "latitude": 0.0043023936450481415,
+    "male_population": 0.004196242429316044,
+    "average_household_size": 0.004140577744692564,
+    "cinema": 0.004126525018364191,
+    "gender_ration": 0.0038957635406404734,
+    "playground": 0.003834204049780965,
+    "female_population": 0.0037671984173357487,
+    "park": 0.00359711074270308,
+    "weekend": 0.0
+  }
+}
