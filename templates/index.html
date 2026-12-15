@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BD Crime Type Predictor</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+        .note { background: #fff6e0; border-left: 4px solid #e0a800; padding: .6rem .9rem; margin-bottom: 1.2rem; }
+        form { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.4rem; }
+        label { display: flex; flex-direction: column; font-weight: 600; font-size: .9rem; }
+        label small { font-weight: 400; color: #666; margin-bottom: .2rem; }
+        input, select { padding: .35rem; font-size: .95rem; }
+        button { grid-column: 1 / -1; padding: .6rem; font-size: 1rem; cursor: pointer; }
+        .result { margin-top: 1.5rem; padding: 1rem; background: #eef6ff; border-radius: 6px; }
+        .error { margin-top: 1.5rem; padding: 1rem; background: #ffecec; border-radius: 6px; }
+        table { border-collapse: collapse; } td { padding: .2rem .8rem .2rem 0; }
+    </style>
+</head>
+<body>
+    <h2>Crime type predictor (Dhaka sample data)</h2>
+    <p class="note">This demo model was trained on a synthetic sample dataset. Its predictions are for
+        learning and testing only, not for real policing or decisions about people.</p>
+
+    <form method="POST" action="/predict">
+        {% for f in fields %}
+            <label>{{ f.name }}
+                <small>{{ f.description }}</small>
+                {% if f.options %}
+                    <select name="{{ f.name }}">
+                        {% for option in f.options %}
+                            <option value="{{ option }}" {% if values.get(f.name) == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input type="number" step="any" name="{{ f.name }}" value="{{ values.get(f.name, '') }}" required>
+                {% endif %}
+            </label>
+        {% endfor %}
+        <button type="submit">Predict</button>
+    </form>
+
+    {% if result %}
+        <div class="result">
+            <h3>Predicted crime type: {{ result.prediction }} ({{ '%.1f' % (result.confidence * 100) }}% confidence)</h3>
+            <table>
+                {% for cls, p in result.probabilities.items() %}
+                    <tr><td>{{ cls }}</td><td>{{ '%.1f' % (p * 100) }}%</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    {% endif %}
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+</body>
+</html>

@@ -1,74 +1,85 @@
-import joblib
-import pandas as pd
-import numpy as np
-from flask import Flask, request, render_template
-from sklearn.preprocessing import OrdinalEncoder
+"""Flask web app and JSON API for the crime classifier.
 
-model = joblib.load('model.pkl')  # loading the best model
-encoder = joblib.load('encoder.pkl')  # loading the encoder
+Run:  python app.py            (http://127.0.0.1:5000)
 
-model_features = model.feature_names_in_.tolist()  # features of the best model
-model_cats = [feature for feature in model_features if
-              feature in encoder.feature_names_in_]  # categorical features of the model
+Routes
+------
+GET  /              HTML form with one field per input feature
+POST /predict       form submit; shows the predicted crime type and class probabilities
+POST /api/predict   JSON API. Body: one object, or {"rows": [objects]}.
+                    Each object holds the raw input features (see `python -m bd_crime features`).
+                    Add "allow_missing": true to the body to predict with some features absent.
+                    Response for one object:
+                      {"prediction": "assault", "confidence": 0.98,
+                       "probabilities": {"murder": 0.0, ...}, "missing_features": []}
+                    Response for "rows": {"predictions": [ {...}, ... ]}
+                    Bad input returns HTTP 400 with {"error": "..."}.
+GET  /api/health    {"status": "ok", "classes": [...], "features": [...]}
+"""
 
-categorical_class = {
-    encoder.feature_names_in_[idx]: encoder.categories_[idx].tolist()
-    for idx in range(len(encoder.feature_names_in_))
-}
-feature_info = {
-    feature: categorical_class[feature] if feature in model_cats else 'number'
-    for feature in model_features
-}
+import os
 
-categories = [feature_info[feature] for feature in model_cats]  # categories of the model_cats
+from flask import Flask, jsonify, render_template, request
 
+from bd_crime import CrimePredictor
+from bd_crime.schema import CATEGORICAL, FEATURE_DESCRIPTIONS
 
-def create_modified_encoder(encoder):
-    if not model_cats:
-        return None
-    modified_encoder = OrdinalEncoder(categories=categories)
-
-    dummy_values = [[categories[i][0] for i in range(len(model_cats))]]  # dummy values creation
-    modified_encoder.fit(dummy_values)  # training the modified encoder
-    modified_encoder.feature_names_in_ = np.array(model_cats)  # feature names of the modified encoder
-
-    return modified_encoder
+predictor = CrimePredictor.load()
+app = Flask(__name__)
 
 
-modified_encoder = create_modified_encoder(encoder)  # modified encoder creation
+def _form_fields():
+    return [
+        {
+            "name": f,
+            "description": FEATURE_DESCRIPTIONS.get(f, ""),
+            "options": CATEGORICAL.get(f),
+        }
+        for f in predictor.features
+    ]
 
-app = Flask(__name__)  # defining the flask
 
-
-@app.route('/')
+@app.route("/")
 def home():
-    return render_template('index.html', features=feature_info)
+    return render_template("index.html", fields=_form_fields(), values={})
 
 
-@app.route('/predict', methods=['POST'])
+@app.route("/predict", methods=["POST"])
 def predict():
-    data = request.form.to_dict()  # taking user inputs as dictionary
-    df = pd.DataFrame([data])  # converting the dictionary into a dataframe
+    values = request.form.to_dict()
+    try:
+        result = predictor.predict_one(values)
+        error = None
+    except ValueError as exc:
+        result, error = None, str(exc)
+    return render_template("index.html", fields=_form_fields(), values=values,
+                           result=result, error=error)
 
-    # Convert numeric columns from strings to floats
-    
-    # Manual type conversion for specific columns (add this if automatic conversion fails)
-    numeric_columns = [col for col in model_features if feature_info.get(col) == 'number']
-    for col in numeric_columns:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors='coerce')
 
-    if modified_encoder != None:
-        df[model_cats] = modified_encoder.transform(df[model_cats])  # encoding the categorical inputs
+@app.route("/api/predict", methods=["POST"])
+def api_predict():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify(error="Send a JSON object."), 400
+    allow_missing = bool(body.pop("allow_missing", False))
+    try:
+        if "rows" in body:
+            rows = body["rows"]
+            if not isinstance(rows, list) or not rows:
+                return jsonify(error='"rows" must be a non-empty list of objects.'), 400
+            out = predictor.predict_batch(rows, allow_missing=allow_missing)
+            return jsonify(predictions=out.to_dict(orient="records"))
+        return jsonify(predictor.predict_one(body, allow_missing=allow_missing))
+    except (ValueError, TypeError) as exc:
+        return jsonify(error=str(exc)), 400
 
-    predictions = model.predict(df)[0]  # prediction using the best model
 
-    #['murder' = 0, 'rape' = 1, 'assault' = 2,  'bodyfound' = 3,  'kidnap' = 4, 'robbery' = 5]
-
-    x = 'murder' if predictions == 0 else 'rape' if predictions == 1 else 'assault' if predictions == 2 else 'bodyfound' if predictions == 3 else 'kidnap' if predictions == 4 else 'robbery'
-
-    return render_template('index.html', features=feature_info, predictions=x)
+@app.route("/api/health")
+def health():
+    return jsonify(status="ok", classes=predictor.classes, features=predictor.features)
 
 
 if __name__ == "__main__":
-    app.run(debug=True)  # Force IPv4
+    # Debug mode is off by default; set FLASK_DEBUG=1 for local development only.
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)),
+            debug=os.environ.get("FLASK_DEBUG") == "1")
